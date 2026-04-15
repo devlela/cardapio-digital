@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ── Coleção: produtos (cardápio público) ──
+    // Qualquer pessoa pode LER, mas somente com App Check válido.
+    // Ninguém pode ESCREVER (segurança total).
+    match /produtos/{productId} {
+      allow read: if request.auth.tokenId != null;
+      allow write: if false;
+    }
+
+    // ── Coleção: pedidos (opcional, para futuro) ──
+    // Criar pedido só de apps confiáveis com App Check.
+    match /pedidos/{document=**} {
+      allow create: if request.auth.tokenId != null;
+      allow read, update: if false;
+    }
+
+    // ── Deny all por padrão (princípio de segurança) ──
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sabor & Cia — Cardápio Digital</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e0c;
+    --surface: #1a1814;
+    --surface2: #242118;
+    --border: #2e2b24;
+    --accent: #e8b86d;
+    --accent2: #d4522a;
+    --text: #f0ead8;
+    --muted: #7a7060;
+    --card-bg: #1e1c17;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(15,14,12,.92);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 1.5rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px;
+  }
+  .logo { font-family: 'Playfair Display', serif; font-size: 1.4rem; color: var(--accent); letter-spacing: .04em; }
+  .logo span { color: var(--accent2); }
+
+  .cart-btn {
+    position: relative; background: var(--accent); color: #0f0e0c;
+    border: none; border-radius: 999px; padding: .5rem 1.2rem;
+    font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: .85rem;
+    cursor: pointer; display: flex; align-items: center; gap: .5rem;
+    transition: transform .15s, background .15s;
+  }
+  .cart-btn:hover { background: #f0c87a; transform: scale(1.04); }
+  .cart-count {
+    background: var(--accent2); color: #fff;
+    border-radius: 999px; padding: .1rem .45rem; font-size: .72rem; font-weight: 700;
+    display: none;
+  }
+  .cart-count.visible { display: inline-block; }
+
+  /* ── HERO ── */
+  .hero {
+    padding: 3.5rem 1.5rem 2rem;
+    text-align: center;
+    background: radial-gradient(ellipse 70% 50% at 50% 0%, #2a200e 0%, transparent 70%);
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 6vw, 3.6rem);
+    line-height: 1.1;
+    color: var(--text);
+  }
+  .hero h1 em { font-style: italic; color: var(--accent); }
+  .hero p { color: var(--muted); margin-top: .75rem; font-size: .95rem; }
+
+  /* ── FIREBASE STATUS ── */
+  .fb-status {
+    max-width: 520px; margin: 1.5rem auto 0;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: .75rem 1rem;
+    display: flex; align-items: center; gap: .6rem;
+    font-size: .8rem; color: var(--muted);
+  }
+  .fb-dot { width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; flex-shrink:0; animation: pulse 1.5s infinite; }
+  .fb-dot.connected { background: #22c55e; animation: none; }
+  .fb-dot.error { background: var(--accent2); animation: none; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+  /* ── TABS ── */
+  .tabs-wrap { padding: 1.5rem 1.5rem 0; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; margin-bottom: 1rem;
+  }
+  .toolbar input {
+    flex: 1; min-width: 220px; padding: .85rem 1rem; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface2); color: var(--text);
+    outline: none; font-size: .95rem;
+  }
+  .toolbar button {
+    padding: .85rem 1.2rem; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface2); color: var(--text); cursor: pointer; transition: background .2s, border-color .2s;
+  }
+  .toolbar button.active,
+  .toolbar button:hover { background: var(--accent); color: #0f0e0c; border-color: var(--accent); }
+  .tabs-wrap { overflow-x: auto; }
+  .tabs { display: flex; gap: .5rem; width: max-content; }
+  .tab {
+    padding: .5rem 1.1rem; border-radius: 999px;
+    border: 1px solid var(--border); background: transparent;
+    color: var(--muted); font-family: 'DM Sans', sans-serif;
+    font-size: .85rem; cursor: pointer; white-space: nowrap;
+    transition: all .2s;
+  }
+  .tab.active, .tab:hover { background: var(--accent); color: #0f0e0c; border-color: var(--accent); font-weight: 600; }
+
+  /* ── GRID ── */
+  .grid-wrap { padding: 1.5rem; }
+  .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1rem; }
+
+  /* ── CARD ── */
+  .card {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden;
+    display: flex; flex-direction: column;
+    transition: transform .2s, border-color .2s;
+    cursor: pointer;
+  }
+  .card:hover { transform: translateY(-3px); border-color: var(--accent); }
+
+  .card-img {
+    width: 100%; aspect-ratio: 4/3; object-fit: cover;
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3rem;
+    position: relative;
+  }
+  .card-img img { width: 100%; height: 100%; object-fit: cover; }
+  .badge.unavailable {
+    position: absolute; top: 1rem; left: 1rem;
+    background: rgba(212, 75, 54, .95); color: #fff;
+    padding: .25rem .65rem; border-radius: 999px;
+    font-size: .7rem; letter-spacing: .05em;
+  }
+  .card.disabled { opacity: .75; }
+  .card.disabled .add-btn { cursor: not-allowed; opacity: .6; }
+
+  .card-body { padding: 1rem; flex: 1; display: flex; flex-direction: column; gap: .4rem; }
+  .card-category { font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--accent); font-weight: 600; }
+  .card-name { font-family: 'Playfair Display', serif; font-size: 1.05rem; line-height: 1.3; }
+  .card-desc { font-size: .8rem; color: var(--muted); flex: 1; }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: .6rem; }
+  .card-price { font-size: 1.1rem; font-weight: 700; color: var(--accent); }
+  .add-btn {
+    background: var(--accent2); color: #fff; border: none;
+    border-radius: 999px; width: 32px; height: 32px;
+    font-size: 1.3rem; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: background .15s, transform .1s;
+  }
+  .add-btn:hover { background: #e0623a; transform: scale(1.1); }
+
+  /* ── LOADING / EMPTY ── */
+  .skeleton { animation: shimmer 1.4s infinite linear; }
+  @keyframes shimmer {
+    0%{background-position:-400px 0} 100%{background-position:400px 0}
+  }
+  .skeleton .card-img { background: linear-gradient(90deg,var(--surface2) 25%,var(--border) 50%,var(--surface2) 75%); background-size:800px 100%; animation:shimmer 1.4s infinite linear; }
+  .empty-state { text-align:center; padding:3rem; color:var(--muted); }
+
+  /* ── CART DRAWER ── */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.6);
+    z-index: 200; opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  .overlay.open { opacity: 1; pointer-events: all; }
+
+  .drawer {
+    position: fixed; right: 0; top: 0; bottom: 0; z-index: 201;
+    width: min(420px, 100vw);
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    transform: translateX(100%); transition: transform .3s cubic-bezier(.4,0,.2,1);
+  }
+  .drawer.open { transform: translateX(0); }
+
+  .drawer-header {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .drawer-header h2 { font-family: 'Playfair Display', serif; font-size: 1.3rem; }
+  .close-btn { background: none; border: none; color: var(--muted); font-size: 1.4rem; cursor: pointer; }
+
+  .cart-items { flex: 1; overflow-y: auto; padding: 1rem 1.5rem; display: flex; flex-direction: column; gap: .75rem; }
+
+  .cart-item {
+    background: var(--card-bg); border: 1px solid var(--border);
+    border-radius: 12px; padding: .75rem 1rem;
+    display: flex; align-items: center; gap: .75rem;
+  }
+  .ci-emoji { font-size: 1.8rem; flex-shrink: 0; }
+  .ci-info { flex: 1; }
+  .ci-name { font-weight: 500; font-size: .9rem; }
+  .ci-price { font-size: .8rem; color: var(--accent); }
+  .ci-qty { display: flex; align-items: center; gap: .4rem; }
+  .qty-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--text); width: 26px; height: 26px; border-radius: 6px; cursor: pointer; font-size: 1rem; display:flex;align-items:center;justify-content:center; }
+  .qty-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .qty-val { font-size: .9rem; font-weight: 600; min-width: 20px; text-align: center; }
+
+  .cart-footer { padding: 1.25rem 1.5rem; border-top: 1px solid var(--border); }
+  .cart-total { display: flex; justify-content: space-between; margin-bottom: 1rem; font-size: 1rem; }
+  .cart-total strong { font-size: 1.2rem; color: var(--accent); }
+
+  .nome-wrap { margin-bottom: .75rem; }
+  .nome-wrap label { font-size: .8rem; color: var(--muted); display: block; margin-bottom: .3rem; }
+  .nome-wrap input {
+    width: 100%; padding: .6rem .9rem; border-radius: 8px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); font-family: 'DM Sans', sans-serif; font-size: .9rem;
+    outline: none;
+  }
+  .nome-wrap input:focus { border-color: var(--accent); }
+
+  .whatsapp-btn {
+    width: 100%; padding: .9rem; border-radius: 12px;
+    background: #25d366; color: #fff; border: none;
+    font-family: 'DM Sans', sans-serif; font-weight: 700; font-size: 1rem;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: .5rem;
+    transition: background .2s, transform .15s;
+  }
+  .whatsapp-btn:hover { background: #1ebe5d; transform: scale(1.02); }
+  .whatsapp-btn:disabled { background: var(--surface2); color: var(--muted); cursor: not-allowed; transform: none; }
+
+  .empty-cart { text-align: center; color: var(--muted); padding: 2rem 0; font-size: .9rem; }
+
+  /* ── CONFIG MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,.75);
+    z-index: 300; display: flex; align-items: center; justify-content: center; padding: 1rem;
+  }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 2rem; width: min(520px, 100%);
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal h2 { font-family: 'Playfair Display', serif; margin-bottom: 1.2rem; font-size: 1.4rem; }
+  .field { margin-bottom: 1rem; }
+  .field label { font-size: .8rem; color: var(--muted); display: block; margin-bottom: .35rem; }
+  .field input {
+    width: 100%; padding: .65rem .9rem; border-radius: 8px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); font-family: 'DM Sans', sans-serif; font-size: .9rem; outline: none;
+  }
+  .field input:focus { border-color: var(--accent); }
+  .modal-btns { display: flex; gap: .75rem; margin-top: 1.5rem; }
+  .btn-primary {
+    flex: 1; padding: .75rem; border-radius: 10px; background: var(--accent); color: #0f0e0c;
+    border: none; font-weight: 700; font-size: .9rem; cursor: pointer; transition: background .15s;
+  }
+  .btn-primary:hover { background: #f0c87a; }
+  .btn-secondary {
+    padding: .75rem 1.25rem; border-radius: 10px; background: transparent; color: var(--muted);
+    border: 1px solid var(--border); font-size: .9rem; cursor: pointer; transition: border-color .15s;
+  }
+  .btn-secondary:hover { border-color: var(--accent); color: var(--text); }
+
+  .badge-demo {
+    background: #2a1f0a; border: 1px solid #4a3510; color: var(--accent);
+    border-radius: 8px; padding: .5rem .75rem; font-size: .78rem; margin-bottom: 1.2rem;
+    line-height: 1.5;
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--surface); border: 1px solid var(--accent); color: var(--text);
+    border-radius: 999px; padding: .6rem 1.4rem; font-size: .85rem; z-index: 400;
+    transition: transform .3s; white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">Sabor<span>&</span>Cia</div>
+  <button class="cart-btn" id="cartBtn">
+    🛒 Carrinho
+    <span class="cart-count" id="cartCount">0</span>
+  </button>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <h1>Nosso <em>Cardápio</em></h1>
+  <p>Peça com facilidade e receba no conforto da sua casa</p>
+  <div class="fb-status" id="fbStatus">
+    <span class="fb-dot" id="fbDot"></span>
+    <span id="fbMsg">Conectando ao Firebase...</span>
+    <span style="margin-left:auto; cursor:pointer; text-decoration:underline" onclick="openConfig()">⚙ Configurar</span>
+  </div>
+</section>
+
+<!-- TABS -->
+<div class="tabs-wrap">
+  <div class="toolbar">
+    <input id="searchInput" type="search" placeholder="Buscar por nome, descrição ou categoria...">
+    <button id="toggleAvailable" type="button">Mostrar todos</button>
+  </div>
+  <div class="tabs" id="tabs"></div>
+</div>
+
+<!-- GRID -->
+<div class="grid-wrap">
+  <div class="products-grid" id="grid"></div>
+</div>
+
+<!-- OVERLAY -->
+<div class="overlay" id="overlay" onclick="closeCart()"></div>
+
+<!-- CART DRAWER -->
+<div class="drawer" id="drawer">
+  <div class="drawer-header">
+    <h2>🛒 Seu Pedido</h2>
+    <button class="close-btn" onclick="closeCart()">✕</button>
+  </div>
+  <div class="cart-items" id="cartItems"></div>
+  <div class="cart-footer">
+    <div class="cart-total">
+      <span>Total</span>
+      <strong id="cartTotal">R$ 0,00</strong>
+    </div>
+    <div class="nome-wrap">
+      <label>Seu nome (para o pedido)</label>
+      <input type="text" id="nomeCliente" placeholder="Ex: João Silva">
+    </div>
+    <button class="btn-secondary" id="clearCartBtn" type="button">Limpar carrinho</button>
+    <button class="whatsapp-btn" id="whatsappBtn" onclick="sendWhatsApp()">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.122 1.532 5.856L.069 23.333a.75.75 0 00.916.917l5.474-1.461A11.945 11.945 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.75a9.72 9.72 0 01-4.983-1.37l-.357-.214-3.7.988.993-3.604-.234-.371A9.714 9.714 0 012.25 12C2.25 6.615 6.615 2.25 12 2.25S21.75 6.615 21.75 12 17.385 21.75 12 21.75z"/></svg>
+      Pedir via WhatsApp
+    </button>
+  </div>
+</div>
+
+<!-- CONFIG MODAL -->
+<div class="modal-overlay" id="configModal" style="display:none">
+  <div class="modal">
+    <h2>⚙ Configurar Firebase</h2>
+    <div class="badge-demo">
+      📋 Cole aqui as credenciais do seu projeto Firebase. Elas ficam salvas no <code>localStorage</code> do navegador e nunca saem do dispositivo.
+    </div>
+    <div class="field"><label>API Key</label><input id="cf_apiKey" placeholder="AIzaSy..."></div>
+    <div class="field"><label>Auth Domain</label><input id="cf_authDomain" placeholder="meu-app.firebaseapp.com"></div>
+    <div class="field"><label>Project ID</label><input id="cf_projectId" placeholder="meu-app"></div>
+    <div class="field"><label>Storage Bucket</label><input id="cf_storageBucket" placeholder="meu-app.appspot.com"></div>
+    <div class="field"><label>Messaging Sender ID</label><input id="cf_messagingSenderId" placeholder="123456789"></div>
+    <div class="field"><label>App ID</label><input id="cf_appId" placeholder="1:123:web:abc..."></div>
+    <div class="field"><label>Número WhatsApp (com DDD, sem espaços)</label><input id="cf_whatsapp" placeholder="5511999998888"></div>
+    <div class="field" style="background: var(--surface2); padding: .75rem; border-radius: 8px; border: 1px solid var(--border);">
+      <label style="font-size: .75rem; color: var(--accent); text-transform: uppercase; font-weight: 700; margin-bottom: .5rem; display: block;">🔐 App Check — Opcional mas Recomendado</label>
+      <label style="font-size: .8rem;">Chave Pública reCAPTCHA v3</label>
+      <input id="cf_recaptchaKey" placeholder="6Lc..." style="margin-top: .5rem;">
+      <p style="font-size: .75rem; color: var(--muted); margin-top: .5rem;">Deixe em branco para desabilitar. Veja o guia em <code>APP_CHECK_SETUP.md</code>.</p>
+    </div>
+    <div class="modal-btns">
+      <button class="btn-primary" onclick="saveConfig()">Salvar e Conectar</button>
+      <button class="btn-secondary" onclick="closeConfig()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- FIREBASE SDK -->
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
